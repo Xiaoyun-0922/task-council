@@ -1,6 +1,8 @@
 # Task Council
 
 [![CI](https://github.com/Xiaoyun-0922/task-council/actions/workflows/ci.yml/badge.svg)](https://github.com/Xiaoyun-0922/task-council/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/tag/Xiaoyun-0922/task-council)](https://github.com/Xiaoyun-0922/task-council/releases)
+[![License](https://img.shields.io/github/license/Xiaoyun-0922/task-council)](LICENSE)
 
 Task Council is a local-first AI workbench that turns drifting chats into structured research and decision workflows with memory, stage gates, and deliverables.
 
@@ -124,6 +126,10 @@ This repository now includes:
 
 For the first public tag, `0.1.0` is the current baseline.
 
+## Roadmap
+
+The current direction and next milestones are tracked in [ROADMAP.md](ROADMAP.md).
+
 ## Project Layout
 
 ```text
@@ -155,6 +161,10 @@ python -m py_compile task_models.py task_storage.py task_workflows.py task_sessi
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing, and pull request expectations.
+
+## GitHub Metadata
+
+Suggested `About`, `Topics`, and release title text are collected in [`docs/github-metadata.md`](docs/github-metadata.md).
 
 ## License
 
