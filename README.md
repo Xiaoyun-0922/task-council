@@ -120,6 +120,7 @@ This repository now includes:
 
 - [`CHANGELOG.md`](CHANGELOG.md) for human-readable release history
 - [`.github/release.yml`](.github/release.yml) for GitHub auto-generated release note categories
+- [`docs/releases/v0.1.0.md`](docs/releases/v0.1.0.md) as the prepared release note body for the first public version
 
 For the first public tag, `0.1.0` is the current baseline.
 
