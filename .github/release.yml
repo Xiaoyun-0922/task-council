@@ -1,0 +1,27 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: Breaking Changes
+      labels:
+        - breaking-change
+    - title: Workflow Engine
+      labels:
+        - workflow
+        - reasoning
+    - title: Memory and Benchmarking
+      labels:
+        - memory
+        - benchmark
+    - title: Web Workbench
+      labels:
+        - frontend
+        - ui
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Maintenance
+      labels:
+        - chore
+        - dependencies

@@ -114,6 +114,15 @@ Core benchmark assets:
 
 Generated benchmark outputs are ignored by git.
 
+## Releases
+
+This repository now includes:
+
+- [`CHANGELOG.md`](CHANGELOG.md) for human-readable release history
+- [`.github/release.yml`](.github/release.yml) for GitHub auto-generated release note categories
+
+For the first public tag, `0.1.0` is the current baseline.
+
 ## Project Layout
 
 ```text
