@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Council</title>
+    {% if socket_enabled %}
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    {% endif %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #071019;
+            --bg-2: #0b1624;
+            --panel: rgba(14, 24, 36, 0.84);
+            --panel-2: rgba(18, 31, 46, 0.92);
+            --panel-3: rgba(24, 41, 59, 0.94);
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(126, 232, 199, 0.34);
+            --text: #ecf4f8;
+            --muted: #9eb4c6;
+            --accent: #73e8c7;
+            --accent-soft: rgba(115, 232, 199, 0.12);
+            --warn: #f1c66c;
+            --danger: #f17f7f;
+            --shadow: 0 24px 80px rgba(0, 0, 0, 0.36);
+            --radius-lg: 24px;
+            --radius-md: 18px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "IBM Plex Sans", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 18% 16%, rgba(115, 232, 199, 0.12), transparent 25%),
+                radial-gradient(circle at 82% 10%, rgba(137, 212, 255, 0.11), transparent 24%),
+                radial-gradient(circle at 78% 88%, rgba(115, 232, 199, 0.08), transparent 28%),
+                linear-gradient(180deg, var(--bg-2), var(--bg));
+            min-height: 100svh;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+            background-size: 52px 52px;
+            opacity: 0.34;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(7, 16, 25, 0.14), rgba(7, 16, 25, 0.58));
+        }
+
+        .app {
+            position: relative;
+            height: 100svh;
+            display: grid;
+            grid-template-rows: auto 1fr;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 28px;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(8, 16, 25, 0.74);
+            z-index: 1;
+        }
+
+        .brand {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .brand-mark {
+            font-family: "Space Grotesk", sans-serif;
+            font-size: 12px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+
+        .brand-title {
+            font-family: "Space Grotesk", sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+        }
+
+        .nav-state {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: rgba(16, 28, 41, 0.82);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .state-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 18px rgba(89, 240, 193, 0.55);
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 312px minmax(0, 1.18fr) 348px;
+            gap: 18px;
+            min-height: 0;
+            padding: 18px;
+        }
+
+        .sidebar,
+        .main,
+        .inspector {
+            min-height: 0;
+            overflow: auto;
+            padding: 0;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .inspector {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .main {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .panel {
+            background: linear-gradient(180deg, rgba(18, 31, 46, 0.92), rgba(14, 24, 36, 0.94));
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 18px;
+            backdrop-filter: blur(18px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto auto 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(115, 232, 199, 0.6), transparent);
+            opacity: 0.55;
+        }
+
+        .panel + .panel {
+            margin-top: 0;
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: "Space Grotesk", sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+
+        .panel-title::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.08), transparent);
+        }
+
+        .mode-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .mode-card {
+            border: 1px solid var(--border);
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.03), transparent 38%),
+                var(--panel-2);
+            color: var(--text);
+            border-radius: var(--radius-md);
+            padding: 14px 14px 13px;
+            cursor: pointer;
+            transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+            text-align: left;
+        }
+
+        .mode-card.active {
+            border-color: var(--border-strong);
+            background:
+                linear-gradient(180deg, rgba(115, 232, 199, 0.16), rgba(18, 31, 46, 1)),
+                var(--panel-2);
+            transform: translateY(-1px);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.18);
+        }
+
+        .mode-name {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 15px;
+            margin-bottom: 0;
+        }
+
+        .mode-copy {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .field label {
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .field input,
+        .field textarea,
+        .field select {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: rgba(17, 30, 44, 0.96);
+            color: var(--text);
+            font: inherit;
+            padding: 12px 14px;
+            transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+        }
+
+        .field input:focus,
+        .field textarea:focus,
+        .field select:focus {
+            outline: none;
+            border-color: rgba(115, 232, 199, 0.48);
+            box-shadow: 0 0 0 4px rgba(115, 232, 199, 0.1);
+            background: rgba(20, 35, 50, 1);
+        }
+
+        .field textarea {
+            min-height: 92px;
+            resize: vertical;
+        }
+
+        .action-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .action-row.wide {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        button {
+            border: 0;
+            border-radius: 14px;
+            padding: 12px 14px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, color 160ms ease, opacity 160ms ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        button.primary {
+            background: linear-gradient(180deg, #86f0cf, #58d8b4);
+            color: #07251d;
+            box-shadow: 0 12px 28px rgba(88, 216, 180, 0.18);
+        }
+        button.secondary {
+            background: linear-gradient(180deg, rgba(28, 47, 67, 1), rgba(21, 36, 53, 1));
+            color: var(--text);
+        }
+        button.warning {
+            background: linear-gradient(180deg, #f5d27a, #e2b34d);
+            color: #2e2206;
+        }
+        button.danger {
+            background: linear-gradient(180deg, #f48d8d, #df6666);
+            color: #2b0d0d;
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .task-list,
+        .transcript-list,
+        .memory-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .task-item,
+        .message-card,
+        .memory-card,
+        .metric-card {
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: rgba(16, 28, 41, 0.72);
+            padding: 14px;
+        }
+
+        .task-item {
+            cursor: pointer;
+            display: grid;
+            gap: 8px;
+            transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+        }
+        .task-item.active {
+            border-color: var(--border-strong);
+            background: linear-gradient(180deg, rgba(115, 232, 199, 0.12), rgba(18, 31, 46, 1));
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
+            transform: translateY(-1px);
+        }
+
+        .task-item-title { font-weight: 700; margin-bottom: 6px; }
+        .task-item-meta,
+        .mono,
+        .empty {
+            color: var(--muted);
+        }
+
+        .task-item-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .task-item-body {
+            color: rgba(236, 244, 248, 0.9);
+            line-height: 1.55;
+            font-size: 13px;
+        }
+
+        .mono {
+            font-family: "JetBrains Mono", monospace;
+            font-size: 12px;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            padding: 0;
+        }
+
+        .metric-label {
+            color: var(--muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-family: "Space Grotesk", sans-serif;
+            font-size: 21px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .gate-shell {
+            display: grid;
+            gap: 14px;
+        }
+
+        .gate-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .gate-copy,
+        .gate-blockers {
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: rgba(16, 28, 41, 0.72);
+            padding: 14px;
+        }
+
+        .gate-copy {
+            line-height: 1.65;
+        }
+
+        .gate-blockers ul {
+            margin: 10px 0 0;
+            padding-left: 18px;
+        }
+
+        .gate-blockers li + li {
+            margin-top: 8px;
+        }
+
+        .headline-card {
+            display: grid;
+            gap: 16px;
+        }
+
+        .headline {
+            font-family: "Space Grotesk", sans-serif;
+            font-size: clamp(30px, 2.8vw, 42px);
+            line-height: 1.05;
+            font-weight: 700;
+            letter-spacing: -0.04em;
+        }
+
+        .headline-copy {
+            color: var(--muted);
+            line-height: 1.65;
+            max-width: 62ch;
+        }
+
+        .task-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: rgba(16, 28, 41, 0.72);
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .chip strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .message-head,
+        .memory-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .message-card {
+            border-left: 2px solid rgba(115, 232, 199, 0.28);
+        }
+
+        .message-body {
+            line-height: 1.65;
+            color: rgba(236, 244, 248, 0.96);
+        }
+
+        .memory-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .memory-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 999px;
+            background: rgba(18, 31, 46, 0.94);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .memory-tab.active {
+            background: var(--accent-soft);
+            border-color: rgba(89, 240, 193, 0.48);
+            color: var(--text);
+        }
+
+        .empty {
+            padding: 22px;
+            border-radius: 16px;
+            border: 1px dashed rgba(255,255,255,0.12);
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(8, 16, 25, 0.92);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: 180ms ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .hero-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 18px;
+            align-items: flex-start;
+        }
+
+        .workspace-intro {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .panel-kicker {
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .hero-copy {
+            margin-top: 10px;
+        }
+
+        .section-divider {
+            height: 1px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.12), transparent);
+            margin: 2px 0;
+        }
+
+        .command-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .status-panel {
+            padding-bottom: 16px;
+        }
+
+        .status-grid > div {
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.03), transparent 34%),
+                rgba(16, 28, 41, 0.66);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 14px;
+        }
+
+        .status-grid .metric-label {
+            letter-spacing: 0.12em;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .panel:nth-child(1) { animation: fadeUp 420ms ease both; }
+        .panel:nth-child(2) { animation: fadeUp 500ms ease both; }
+        .panel:nth-child(3) { animation: fadeUp 580ms ease both; }
+        .panel:nth-child(4) { animation: fadeUp 660ms ease both; }
+        .panel:nth-child(5) { animation: fadeUp 740ms ease both; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important;
+            }
+
+            button:hover,
+            .task-item.active,
+            .mode-card.active {
+                transform: none;
+            }
+        }
+
+        @media (max-width: 1400px) {
+            .layout {
+                grid-template-columns: 300px minmax(0, 1fr);
+            }
+
+            .inspector {
+                grid-column: 1 / -1;
+                padding-top: 0;
+            }
+        }
+
+        @media (max-width: 980px) {
+            .layout {
+                grid-template-columns: 1fr;
+                padding: 14px;
+            }
+
+            .status-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .gate-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .action-row.wide {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .command-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .hero-top {
+                flex-direction: column;
+            }
+
+            body {
+                overflow: auto;
+            }
+
+            .app {
+                height: auto;
+                min-height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <nav class="nav">
+            <div class="brand">
+                <div class="brand-mark">Local-first task orchestration</div>
+                <div class="brand-title">Task Council</div>
+            </div>
+            <div class="nav-state">
+                <span class="state-dot"></span>
+                <span id="navStateText">Waiting for task</span>
+            </div>
+        </nav>
+
+        <main class="layout">
+            <aside class="sidebar">
+                <section class="panel">
+                    <div class="panel-title">Mode</div>
+                    <div class="mode-grid" id="modeGrid"></div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-title">Workspace</div>
+                    <div class="field">
+                        <label for="workspaceSelect">Existing workspace</label>
+                        <select id="workspaceSelect"></select>
+                    </div>
+                    <div class="field">
+                        <label for="workspaceName">New workspace name</label>
+                        <input id="workspaceName" placeholder="Create a new workspace when needed">
+                    </div>
+                    <div class="action-row">
+                        <button class="secondary" id="refreshWorkspacesBtn">Refresh</button>
+                        <button class="secondary" id="loadTasksBtn">Load Tasks</button>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-title">Task Builder</div>
+                    <div class="field">
+                        <label for="taskTitle">Task title</label>
+                        <input id="taskTitle" placeholder="Assess a workflow, make a decision, compare options">
+                    </div>
+                    <div class="field">
+                        <label for="taskGoal">Goal</label>
+                        <textarea id="taskGoal" placeholder="State the concrete outcome the system should deliver"></textarea>
+                    </div>
+                    <div class="field">
+                        <label for="taskConstraints">Constraints</label>
+                        <textarea id="taskConstraints" placeholder="One line per constraint"></textarea>
+                    </div>
+                    <div class="field">
+                        <label for="deliverableSelect">Deliverable</label>
+                        <select id="deliverableSelect"></select>
+                    </div>
+                    <button class="primary" id="createTaskBtn">Create Task</button>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-title">Task Queue</div>
+                    <div class="task-list" id="taskList"></div>
+                </section>
+            </aside>
+
+            <section class="main">
+                <section class="panel status-grid status-panel">
+                    <div class="metric-card">
+                        <div class="metric-label">Mode</div>
+                        <div class="metric-value" id="metricMode">Research</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Task Status</div>
+                        <div class="metric-value" id="metricStatus">Draft</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Stage</div>
+                        <div class="metric-value" id="metricStage">Intake</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Gate</div>
+                        <div class="metric-value" id="metricConfidence">Pending</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Iteration</div>
+                        <div class="metric-value" id="metricIteration">1</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Speaker</div>
+                        <div class="metric-value" id="metricSpeaker">-</div>
+                    </div>
+                </section>
+
+                <section class="panel headline-card">
+                    <div class="hero-top">
+                        <div class="workspace-intro">
+                            <div class="panel-kicker">Task Workspace</div>
+                            <div class="headline" id="taskHeadline">Choose a mode and create a task.</div>
+                            <div class="headline-copy hero-copy" id="taskSummary">The transcript becomes secondary. The platform advances tasks by stage and stores reusable memory.</div>
+                        </div>
+                        <div class="task-chips" id="taskContextChips"></div>
+                    </div>
+                    <div class="section-divider"></div>
+                    <div class="action-row wide command-row">
+                        <button class="primary" id="startTaskBtn" disabled>Start</button>
+                        <button class="warning" id="pauseTaskBtn" disabled>Pause</button>
+                        <button class="secondary" id="resumeTaskBtn" disabled>Resume</button>
+                        <button class="danger" id="stopTaskBtn" disabled>Stop</button>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-title">Stage Gate</div>
+                    <div id="stageGatePanel" class="empty">The gate note, blockers, and confidence will appear after a stage runs.</div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-title">Run Log</div>
+                    <div class="transcript-list" id="transcriptList">
+                        <div class="empty">No task selected yet.</div>
+                    </div>
+                </section>
+            </section>
+
+            <aside class="inspector">
+                <section class="panel">
+                    <div class="panel-title">Memory Ledger</div>
+                    <div class="memory-tabs" id="memoryTabs"></div>
+                    <div class="memory-list" id="memoryList">
+                        <div class="empty">Structured memory will appear here after stages run.</div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-title">Deliverable Preview</div>
+                    <div id="deliverablePanel" class="empty">No artifact yet.</div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const modeDescriptions = {
+            research: "Evidence gathering, hypothesis testing, objections, and report output.",
+            decision: "Options, criteria, tradeoffs, recommendations, and action plans."
+        };
+
+        const tabDefinitions = [
+            { id: "all", label: "All Memory" },
+            { id: "summary", label: "Summaries" },
+            { id: "claim", label: "Claims" },
+            { id: "evidence", label: "Evidence" },
+            { id: "objection", label: "Objections" },
+            { id: "decision", label: "Decisions" },
+            { id: "todo", label: "Todos" },
+            { id: "question", label: "Questions" }
+        ];
+
+        const state = {
+            modes: {},
+            currentMode: "research",
+            currentWorkspaceId: "",
+            currentTaskId: "",
+            currentTask: null,
+            tasks: [],
+            memory: [],
+            artifacts: [],
+            transcript: [],
+            activeMemoryTab: "all",
+            pollHandle: null,
+            socket: null
+        };
+
+        const socketEnabled = {{ "true" if socket_enabled else "false" }};
+
+        window.addEventListener("load", async () => {
+            bindEvents();
+            renderMemoryTabs();
+            await loadModes();
+            await loadWorkspaces();
+            initSocket();
+        });
+
+        function bindEvents() {
+            document.getElementById("refreshWorkspacesBtn").addEventListener("click", loadWorkspaces);
+            document.getElementById("loadTasksBtn").addEventListener("click", async () => {
+                state.currentWorkspaceId = document.getElementById("workspaceSelect").value;
+                await loadTasks();
+            });
+            document.getElementById("workspaceSelect").addEventListener("change", async (event) => {
+                state.currentWorkspaceId = event.target.value;
+                await loadTasks();
+            });
+            document.getElementById("createTaskBtn").addEventListener("click", createTask);
+            document.getElementById("startTaskBtn").addEventListener("click", startTask);
+            document.getElementById("pauseTaskBtn").addEventListener("click", pauseTask);
+            document.getElementById("resumeTaskBtn").addEventListener("click", resumeTask);
+            document.getElementById("stopTaskBtn").addEventListener("click", stopTask);
+        }
+
+        async function loadModes() {
+            const response = await fetch("/api/modes");
+            const payload = await response.json();
+            state.modes = payload.modes || {};
+            renderModeButtons();
+            updateDeliverableOptions();
+        }
+
+        function renderModeButtons() {
+            const container = document.getElementById("modeGrid");
+            container.innerHTML = "";
+
+            Object.entries(state.modes).forEach(([mode, meta]) => {
+                const button = document.createElement("button");
+                button.className = `mode-card ${state.currentMode === mode ? "active" : ""}`;
+                button.type = "button";
+                button.innerHTML = `
+                    <div class="mode-name">${meta.label}</div>
+                    <div class="mode-copy">${modeDescriptions[mode] || ""}</div>
+                `;
+                button.addEventListener("click", () => {
+                    state.currentMode = mode;
+                    renderModeButtons();
+                    updateDeliverableOptions();
+                    updateMetrics();
+                });
+                container.appendChild(button);
+            });
+        }
+
+        function updateDeliverableOptions() {
+            const select = document.getElementById("deliverableSelect");
+            const modeMeta = state.modes[state.currentMode] || {};
+            const options = modeMeta.default_deliverable === "decision_brief"
+                ? [
+                    { value: "decision_brief", label: "Decision Brief" },
+                    { value: "action_plan", label: "Action Plan" }
+                ]
+                : [{ value: "final_report", label: "Final Report" }];
+
+            select.innerHTML = "";
+            options.forEach((item) => {
+                const option = document.createElement("option");
+                option.value = item.value;
+                option.textContent = item.label;
+                select.appendChild(option);
+            });
+        }
+
+        async function loadWorkspaces() {
+            const response = await fetch("/api/workspaces");
+            const payload = await response.json();
+            const select = document.getElementById("workspaceSelect");
+            select.innerHTML = "";
+
+            const blank = document.createElement("option");
+            blank.value = "";
+            blank.textContent = "Create or choose a workspace";
+            select.appendChild(blank);
+
+            (payload.workspaces || []).forEach((workspace) => {
+                const option = document.createElement("option");
+                option.value = workspace.id;
+                option.textContent = `${workspace.name} (${workspace.mode_default})`;
+                select.appendChild(option);
+            });
+
+            if (state.currentWorkspaceId) {
+                select.value = state.currentWorkspaceId;
+            }
+        }
+
+        async function loadTasks() {
+            renderTaskList([]);
+            if (!state.currentWorkspaceId) {
+                return;
+            }
+            const response = await fetch(`/api/tasks?workspace_id=${encodeURIComponent(state.currentWorkspaceId)}`);
+            const payload = await response.json();
+            state.tasks = payload.tasks || [];
+            renderTaskList(state.tasks);
+        }
+
+        function renderTaskList(tasks) {
+            const list = document.getElementById("taskList");
+            list.innerHTML = "";
+
+            if (!tasks.length) {
+                list.innerHTML = '<div class="empty">No tasks in this workspace yet.</div>';
+                return;
+            }
+
+            tasks.forEach((task) => {
+                const item = document.createElement("div");
+                item.className = `task-item ${state.currentTaskId === task.id ? "active" : ""}`;
+                item.innerHTML = `
+                    <div class="task-item-title">${escapeHtml(task.title)}</div>
+                    <div class="task-item-meta">
+                        <span class="chip"><strong>${escapeHtml(capitalize(task.status.replaceAll("_", " ")))}</strong></span>
+                        <span class="chip">${escapeHtml(capitalize(task.current_stage.replaceAll("_", " ")))}</span>
+                        <span class="chip">Pass ${escapeHtml(String(task.stage_iteration || 1))}</span>
+                        <span class="chip">${escapeHtml(capitalize(task.mode))}</span>
+                    </div>
+                    <div class="task-item-body">${escapeHtml(task.goal || "No goal provided.")}</div>
+                `;
+                item.addEventListener("click", async () => {
+                    state.currentTaskId = task.id;
+                    state.currentMode = task.mode;
+                    renderModeButtons();
+                    updateDeliverableOptions();
+                    await refreshTaskState();
+                    renderTaskList(state.tasks);
+                });
+                list.appendChild(item);
+            });
+        }
+
+        async function createTask() {
+            const title = document.getElementById("taskTitle").value.trim();
+            const goal = document.getElementById("taskGoal").value.trim();
+            const constraints = document.getElementById("taskConstraints").value
+                .split("\n")
+                .map((item) => item.trim())
+                .filter(Boolean);
+
+            if (!title || !goal) {
+                showToast("Task title and goal are required.");
+                return;
+            }
+
+            let workspaceId = document.getElementById("workspaceSelect").value;
+            const workspaceName = document.getElementById("workspaceName").value.trim();
+
+            if (!workspaceId) {
+                const workspaceResponse = await fetch("/api/workspaces", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        name: workspaceName || `${state.currentMode} workspace`,
+                        mode_default: state.currentMode,
+                        tags: []
+                    })
+                });
+                const workspace = await workspaceResponse.json();
+                workspaceId = workspace.id;
+                state.currentWorkspaceId = workspaceId;
+                await loadWorkspaces();
+                document.getElementById("workspaceSelect").value = workspaceId;
+            }
+
+            const response = await fetch("/api/tasks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    workspace_id: workspaceId,
+                    mode: state.currentMode,
+                    title,
+                    goal,
+                    constraints,
+                    deliverable_type: document.getElementById("deliverableSelect").value
+                })
+            });
+            const task = await response.json();
+            state.currentTaskId = task.id;
+            state.currentWorkspaceId = workspaceId;
+            await loadTasks();
+            await refreshTaskState();
+            startPolling();
+            showToast("Task created.");
+        }
+
+        async function refreshTaskState() {
+            if (!state.currentTaskId) {
+                return;
+            }
+
+            const [taskResp, memoryResp, artifactResp, transcriptResp] = await Promise.all([
+                fetch(`/api/tasks/${state.currentTaskId}`),
+                fetch(`/api/tasks/${state.currentTaskId}/memory`),
+                fetch(`/api/tasks/${state.currentTaskId}/artifacts`),
+                fetch(`/api/tasks/${state.currentTaskId}/transcript`)
+            ]);
+
+            state.currentTask = await taskResp.json();
+            state.memory = (await memoryResp.json()).memory || [];
+            state.artifacts = (await artifactResp.json()).artifacts || [];
+            state.transcript = (await transcriptResp.json()).transcript || [];
+
+            const matchingTask = state.tasks.find((task) => task.id === state.currentTask.id);
+            if (matchingTask) {
+                Object.assign(matchingTask, state.currentTask);
+            }
+
+            updateMetrics();
+            renderTaskList(state.tasks);
+            renderTranscript();
+            renderMemory();
+            renderStageGate();
+            renderDeliverables();
+            updateControlState();
+        }
+
+        async function startTask() {
+            if (!state.currentTaskId) {
+                showToast("Choose or create a task first.");
+                return;
+            }
+            const response = await fetch(`/api/tasks/${state.currentTaskId}/start`, { method: "POST" });
+            const payload = await response.json();
+            if (!response.ok) {
+                showToast(payload.error || "Unable to start task.");
+                return;
+            }
+            startPolling();
+            await refreshTaskState();
+            showToast("Task started.");
+        }
+
+        async function pauseTask() {
+            if (!state.currentTaskId) return;
+            const response = await fetch(`/api/tasks/${state.currentTaskId}/pause`, { method: "POST" });
+            const payload = await response.json();
+            if (!response.ok) {
+                showToast(payload.error || "Unable to pause task.");
+                return;
+            }
+            await refreshTaskState();
+            showToast("Task paused.");
+        }
+
+        async function resumeTask() {
+            if (!state.currentTaskId) return;
+            const response = await fetch(`/api/tasks/${state.currentTaskId}/resume`, { method: "POST" });
+            const payload = await response.json();
+            if (!response.ok) {
+                showToast(payload.error || "Unable to resume task.");
+                return;
+            }
+            startPolling();
+            await refreshTaskState();
+            showToast("Task resumed.");
+        }
+
+        async function stopTask() {
+            if (!state.currentTaskId) return;
+            const response = await fetch(`/api/tasks/${state.currentTaskId}/stop`, { method: "POST" });
+            const payload = await response.json();
+            if (!response.ok) {
+                showToast(payload.error || "Unable to stop task.");
+                return;
+            }
+            await refreshTaskState();
+            showToast("Task stopped.");
+        }
+
+        function renderTranscript() {
+            const list = document.getElementById("transcriptList");
+            list.innerHTML = "";
+
+            if (!state.transcript.length) {
+                list.innerHTML = '<div class="empty">Transcript will appear here once the task starts running.</div>';
+                return;
+            }
+
+            state.transcript.slice().reverse().forEach((event) => {
+                const card = document.createElement("div");
+                card.className = "message-card";
+
+                const head = document.createElement("div");
+                head.className = "message-head";
+                head.innerHTML = `
+                    <strong>${escapeHtml(event.speaker)}</strong>
+                    <span class="mono">${escapeHtml(event.timestamp)}</span>
+                `;
+
+                const body = document.createElement("div");
+                body.className = "message-body";
+                body.textContent = event.message;
+
+                card.appendChild(head);
+                card.appendChild(body);
+                list.appendChild(card);
+            });
+        }
+
+        function renderMemoryTabs() {
+            const container = document.getElementById("memoryTabs");
+            container.innerHTML = "";
+            tabDefinitions.forEach((tab) => {
+                const count = tab.id === "all"
+                    ? state.memory.length
+                    : state.memory.filter((entry) => entry.kind === tab.id).length;
+                const button = document.createElement("button");
+                button.className = `memory-tab ${state.activeMemoryTab === tab.id ? "active" : ""}`;
+                button.type = "button";
+                button.innerHTML = `<span>${tab.label}</span><span class="mono">${count}</span>`;
+                button.addEventListener("click", () => {
+                    state.activeMemoryTab = tab.id;
+                    renderMemoryTabs();
+                    renderMemory();
+                });
+                container.appendChild(button);
+            });
+        }
+
+        function renderMemory() {
+            const list = document.getElementById("memoryList");
+            list.innerHTML = "";
+
+            const filtered = state.activeMemoryTab === "all"
+                ? state.memory
+                : state.memory.filter((entry) => entry.kind === state.activeMemoryTab);
+
+            if (!filtered.length) {
+                list.innerHTML = '<div class="empty">No entries for this memory slice yet.</div>';
+                return;
+            }
+
+            filtered.slice().reverse().forEach((entry) => {
+                const card = document.createElement("div");
+                card.className = "memory-card";
+                card.innerHTML = `
+                    <div class="memory-head">
+                        <strong>${escapeHtml(entry.speaker)}</strong>
+                        <span class="mono">${escapeHtml(entry.raw_kind || entry.kind)} → ${escapeHtml(entry.kind)}</span>
+                    </div>
+                    <div>${escapeHtml(entry.content)}</div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function renderStageGate() {
+            const panel = document.getElementById("stageGatePanel");
+            const task = state.currentTask;
+
+            if (!task) {
+                panel.className = "empty";
+                panel.textContent = "The gate note, blockers, and confidence will appear after a stage runs.";
+                return;
+            }
+
+            panel.className = "gate-shell";
+            panel.innerHTML = "";
+
+            const grid = document.createElement("div");
+            grid.className = "gate-grid";
+            grid.innerHTML = `
+                <div class="metric-card">
+                    <div class="metric-label">Confidence</div>
+                    <div class="metric-value">${escapeHtml(capitalize(task.stage_confidence || "pending"))}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Current Pass</div>
+                    <div class="metric-value">${escapeHtml(String(task.stage_iteration || 1))}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Blockers</div>
+                    <div class="metric-value">${escapeHtml(String((task.stage_blockers || []).length))}</div>
+                </div>
+            `;
+
+            const note = document.createElement("div");
+            note.className = "gate-copy";
+            note.textContent = task.stage_note || "No gate note yet.";
+
+            panel.appendChild(grid);
+            panel.appendChild(note);
+
+            if ((task.stage_blockers || []).length) {
+                const blockers = document.createElement("div");
+                blockers.className = "gate-blockers";
+                blockers.innerHTML = `<div class="metric-label">Blocking Issues</div>`;
+                const list = document.createElement("ul");
+                task.stage_blockers.forEach((item) => {
+                    const li = document.createElement("li");
+                    li.textContent = item;
+                    list.appendChild(li);
+                });
+                blockers.appendChild(list);
+                panel.appendChild(blockers);
+            }
+        }
+
+        function renderDeliverables() {
+            const panel = document.getElementById("deliverablePanel");
+            panel.innerHTML = "";
+
+            if (!state.artifacts.length) {
+                panel.className = "empty";
+                panel.textContent = "No artifact yet.";
+                return;
+            }
+
+            panel.className = "";
+            const latest = state.artifacts[state.artifacts.length - 1];
+            const title = document.createElement("div");
+            title.style.fontWeight = "700";
+            title.style.marginBottom = "10px";
+            title.textContent = latest.title;
+
+            const meta = document.createElement("div");
+            meta.className = "mono";
+            meta.style.marginBottom = "12px";
+            meta.textContent = latest.type;
+
+            const body = document.createElement("div");
+            body.style.lineHeight = "1.7";
+            body.textContent = latest.content;
+
+            panel.appendChild(title);
+            panel.appendChild(meta);
+            panel.appendChild(body);
+        }
+
+        function updateMetrics() {
+            const task = state.currentTask;
+            const lastEvent = state.transcript[state.transcript.length - 1];
+            const workspaceSelect = document.getElementById("workspaceSelect");
+            const workspaceLabel = workspaceSelect && workspaceSelect.selectedOptions.length
+                ? workspaceSelect.selectedOptions[0].textContent
+                : "No workspace";
+
+            document.getElementById("metricMode").textContent = capitalize(state.currentMode);
+            document.getElementById("metricStatus").textContent = task ? capitalize(task.status.replaceAll("_", " ")) : "Draft";
+            document.getElementById("metricStage").textContent = task ? capitalize(task.current_stage.replaceAll("_", " ")) : "Intake";
+            document.getElementById("metricConfidence").textContent = task ? capitalize(task.stage_confidence || "pending") : "Pending";
+            document.getElementById("metricIteration").textContent = task ? String(task.stage_iteration || 1) : "1";
+            document.getElementById("metricSpeaker").textContent = lastEvent ? lastEvent.speaker : "-";
+
+            document.getElementById("taskHeadline").textContent = task ? task.title : "Choose a mode and create a task.";
+            document.getElementById("taskSummary").textContent = task
+                ? task.goal
+                : "The transcript becomes secondary. The platform advances tasks by stage and stores reusable memory.";
+
+            document.getElementById("navStateText").textContent = task
+                ? `${capitalize(task.status.replaceAll("_", " "))} · ${capitalize(task.current_stage.replaceAll("_", " "))}`
+                : "Waiting for task";
+
+            renderTaskContextChips(task, workspaceLabel);
+        }
+
+        function updateControlState() {
+            const task = state.currentTask;
+            const hasTask = Boolean(task);
+            const status = task ? task.status : "";
+
+            document.getElementById("startTaskBtn").disabled = !hasTask || status === "in_progress" || status === "completed";
+            document.getElementById("pauseTaskBtn").disabled = !hasTask || status !== "in_progress";
+            document.getElementById("resumeTaskBtn").disabled = !hasTask || status !== "paused";
+            document.getElementById("stopTaskBtn").disabled = !hasTask || !["in_progress", "paused"].includes(status);
+        }
+
+        function startPolling() {
+            if (state.pollHandle) {
+                clearInterval(state.pollHandle);
+            }
+            state.pollHandle = setInterval(() => {
+                if (state.currentTaskId) {
+                    refreshTaskState().catch(() => null);
+                }
+            }, 2000);
+        }
+
+        function initSocket() {
+            if (!socketEnabled || !window.io) {
+                return;
+            }
+            try {
+                state.socket = window.io();
+                state.socket.on("stage_start", (payload) => {
+                    if (payload.task_id === state.currentTaskId) {
+                        refreshTaskState().catch(() => null);
+                    }
+                });
+                state.socket.on("stage_result", (payload) => {
+                    if (payload.task_id === state.currentTaskId) {
+                        refreshTaskState().catch(() => null);
+                    }
+                });
+                state.socket.on("task_status", (payload) => {
+                    if (payload.task_id === state.currentTaskId) {
+                        refreshTaskState().catch(() => null);
+                    }
+                });
+            } catch (_error) {
+                state.socket = null;
+            }
+        }
+
+        function capitalize(value) {
+            if (!value) return "-";
+            return value.charAt(0).toUpperCase() + value.slice(1);
+        }
+
+        function renderTaskContextChips(task, workspaceLabel) {
+            const container = document.getElementById("taskContextChips");
+            if (!container) return;
+
+            const chips = [];
+            chips.push(`<span class="chip"><strong>${escapeHtml(capitalize(state.currentMode))}</strong> mode</span>`);
+            chips.push(`<span class="chip">${escapeHtml(workspaceLabel || "No workspace")}</span>`);
+
+            if (task) {
+                chips.push(`<span class="chip"><strong>${escapeHtml(capitalize(task.status.replaceAll("_", " ")))}</strong></span>`);
+                chips.push(`<span class="chip">${escapeHtml(capitalize(task.current_stage.replaceAll("_", " ")))}</span>`);
+                chips.push(`<span class="chip">Pass ${escapeHtml(String(task.stage_iteration || 1))}</span>`);
+                chips.push(`<span class="chip">${escapeHtml(capitalize(task.stage_confidence || "pending"))} confidence</span>`);
+                if (task.deliverable_type) {
+                    chips.push(`<span class="chip">${escapeHtml(capitalize(task.deliverable_type.replaceAll("_", " ")))}</span>`);
+                }
+                if ((task.stage_blockers || []).length) {
+                    chips.push(`<span class="chip">${escapeHtml(String(task.stage_blockers.length))} blockers</span>`);
+                }
+            } else {
+                chips.push('<span class="chip">Waiting for selection</span>');
+            }
+
+            container.innerHTML = chips.join("");
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text || "";
+            return div.innerHTML;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            toast.textContent = message;
+            toast.classList.add("show");
+            setTimeout(() => toast.classList.remove("show"), 2200);
+        }
+    </script>
+</body>
+</html>

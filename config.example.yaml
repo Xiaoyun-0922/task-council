@@ -1,0 +1,28 @@
+# Copy this file to config.yaml and replace the key.
+# Mode-level model picks the default for that workflow.
+# modes.<mode>.stages.<stage>.model overrides only that stage.
+
+api:
+  base_url: "https://llmapi.paratera.com"
+  default_model: "Qwen3-235B-A22B-Instruct-2507"
+  api_key: "replace-me"
+
+modes:
+  research:
+    model: "Qwen3-235B-A22B-Thinking-2507"
+    stages:
+      challenge:
+        model: "DeepSeek-V3.2-Thinking"
+  decision:
+    model: "Qwen3-235B-A22B-Instruct-2507"
+    stages:
+      recommend:
+        model: "DeepSeek-V3.2-Instruct"
+
+platform:
+  data_dir: "./data"
+  allow_reasoning_stream: false
+
+advanced:
+  temperature: 0.3
+  max_tokens: 600
