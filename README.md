@@ -1,8 +1,20 @@
 # Task Council
 
+[![CI](https://github.com/Xiaoyun-0922/task-council/actions/workflows/ci.yml/badge.svg)](https://github.com/Xiaoyun-0922/task-council/actions/workflows/ci.yml)
+
 Task Council is a local-first AI workbench that turns drifting chats into structured research and decision workflows with memory, stage gates, and deliverables.
 
 It runs as a Flask app with a single-page workbench UI, file-backed task storage, stage-based orchestration, and benchmark tooling for hard prompts.
+
+![Task Council workbench](docs/assets/task-council-workbench.png)
+
+## Highlights
+
+- One-page workbench for research and decision workflows
+- Structured memory ledger instead of raw transcript-only context
+- Stage-gated task progression with blockers, confidence, and iteration tracking
+- Artifact-first outputs such as decision briefs and final reports
+- Benchmark harness for hard prompts and prompt/model A/B testing
 
 ## What It Does
 
@@ -129,6 +141,10 @@ python -m py_compile task_models.py task_storage.py task_workflows.py task_sessi
 
 - `config.yaml`, `data/`, `tmp/`, local benchmark outputs, and local assistant metadata are ignored by git.
 - `discussion_engine.py` and `multi_ai_discussion.py` are retained as earlier prototypes and reference points.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing, and pull request expectations.
 
 ## License
 

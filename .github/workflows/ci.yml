@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: |
+          python -m unittest tests.test_task_models tests.test_task_storage tests.test_task_workflows tests.test_task_session tests.test_api tests.test_api_key tests.test_task_llm -v
+
+      - name: Run syntax check
+        run: |
+          python -m py_compile task_models.py task_storage.py task_workflows.py task_session.py task_llm.py server.py benchmark_runner.py
